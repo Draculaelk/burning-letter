@@ -26,9 +26,7 @@ body{font-family:"Amiri","Geeza Pro","Times New Roman",serif}
   background-image:radial-gradient(rgba(112,82,46,.08) 1px,transparent 1px);background-size:4px 4px}
 #poem{margin:0;text-align:center;color:#3a2312;font-size:clamp(15px,4.2vw,23px);line-height:2.02;
   position:relative;z-index:1}
-#poem .l{display:block;margin:.04em 0;opacity:0;transform:translateY(7px);
-  transition:opacity 1.2s ease,transform 1.2s ease}
-#poem .l.on{opacity:1;transform:none}
+#poem .l{display:block;margin:.04em 0}
 #closing{margin-top:1.7em;font-size:.7em;color:#6b4a2a;opacity:0;transition:opacity 2.2s ease;
   position:relative;z-index:1}
 #closing.show{opacity:.95}
@@ -156,8 +154,8 @@ canvas{position:absolute;top:0;left:0;display:block}
   function punch(x,y,r,maxA){
     var g=vctx.createRadialGradient(x,y,0,x,y,r);
     g.addColorStop(0,'rgba(0,0,0,'+maxA+')');
-    g.addColorStop(.45,'rgba(0,0,0,'+(maxA*0.9)+')');
-    g.addColorStop(.75,'rgba(0,0,0,'+(maxA*0.45)+')');
+    g.addColorStop(.42,'rgba(0,0,0,'+(maxA*0.88)+')');
+    g.addColorStop(.72,'rgba(0,0,0,'+(maxA*0.42)+')');
     g.addColorStop(1,'rgba(0,0,0,0)');
     vctx.fillStyle=g;vctx.beginPath();vctx.arc(x,y,r,0,6.2832);vctx.fill();
   }
@@ -165,8 +163,7 @@ canvas{position:absolute;top:0;left:0;display:block}
   function ignite(){
     if(lit||igniting) return;
     igniting=true;lit=true;litAt=performance.now();
-    lines.forEach(function(el,i){setTimeout(function(){el.classList.add('on');},420+i*130);});
-    setTimeout(function(){closing.classList.add('show');},420+lines.length*130+700);
+    setTimeout(function(){closing.classList.add('show');},1700);
   }
 
   function frame(now){
@@ -182,7 +179,7 @@ canvas{position:absolute;top:0;left:0;display:block}
     vctx.fillStyle='#050302';vctx.fillRect(0,0,W,H);
     vctx.globalCompositeOperation='destination-out';
     if(!lit){
-      punch(flame.x,flame.y,175,0.55);
+      punch(flame.x,flame.y,168,0.93);
     }else{
       var k=Math.min(1,(now-litAt)/1750);k=1-Math.pow(1-k,2.4);
       punch(cx,wickY,90+k*Math.max(W,H)*0.82,1);
