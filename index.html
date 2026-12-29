@@ -57,7 +57,7 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
 </div>
 <script>
 (function(){
-  var stage=document.getElementById('stage'),paper=document.getElementById('paper'),
+  var stage=document.getElementById('stage'),paper=document.getElementById('paper'),poemEl=document.getElementById('poem'),
       fx=document.getElementById('fx'),hint=document.getElementById('hint'),
       closing=document.getElementById('closing');
   var pctx=paper.getContext('2d'),fctx=fx.getContext('2d');
@@ -164,9 +164,17 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
   }
 
   function coverage(){
-    var d=mctx.getImageData(0,0,maskW,maskH).data,n=0;
-    for(var i=3;i<d.length;i+=4) if(d[i]>128) n++;
-    return n/(maskW*maskH);
+    var d=mctx.getImageData(0,0,maskW,maskH).data;
+    var r=poemEl.getBoundingClientRect();
+    var x0=Math.max(0,Math.floor(r.left/W*maskW)),x1=Math.min(maskW,Math.ceil(r.right/W*maskW));
+    var y0=Math.max(0,Math.floor(r.top/H*maskH)),y1=Math.min(maskH,Math.ceil(r.bottom/H*maskH));
+    var tot=0,all=0,pt=0,pb=0,x,y;
+    for(y=0;y<maskH;y++)for(x=0;x<maskW;x++){
+      var a=d[(y*maskW+x)*4+3]>128;
+      tot++;if(a)all++;
+      if(x>=x0&&x<x1&&y>=y0&&y<y1){pt++;if(a)pb++;}
+    }
+    return {all:all/tot,poem:pt?pb/pt:0};
   }
 
   function complete(){
@@ -209,7 +217,7 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     g.addColorStop(.42,'rgba(255,138,58,0.075)');
     g.addColorStop(1,'rgba(255,110,40,0)');
     fctx.fillStyle=g;fctx.beginPath();fctx.arc(x,y-22,170*fl,0,6.2832);fctx.fill();
-    var h=40*fl,w=13*fl;
+    var h=45*fl,w=15*fl;
     fctx.save();
     fctx.shadowColor='rgba(255,140,50,0.85)';fctx.shadowBlur=22;
     fctx.beginPath();
@@ -241,7 +249,8 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     drawFx(now);
     if(!done&&!completing&&now-lastCheck>320){
       lastCheck=now;
-      if(coverage()>0.45) complete();
+      var cv=coverage();
+      if(cv.poem>0.62||cv.all>0.45) complete();
     }
     requestAnimationFrame(frame);
   }
@@ -258,7 +267,7 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     flame.x=p.x;flame.y=p.y;flame.tx=p.x;flame.ty=p.y;
     if(done) return;
     dragging=true;last=p;
-    burnAt(p.x,p.y,brushR||Math.max(17,Math.min(28,W*0.066)));
+    burnAt(p.x,p.y,brushR||Math.max(15,Math.min(24,W*0.055)));
   },{passive:true});
 
   window.addEventListener('pointermove',function(e){
