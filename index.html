@@ -65,7 +65,7 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
   var W=0,H=0,DPR=1,maskW=64,maskH=80;
   var brushR=0,eraseG=null,charG=null;
   var flame={x:0,y:0,tx:0,ty:0};
-  var dragging=false,last=null,embers=[],completing=false,done=false,lastCheck=0;
+  var dragging=false,last=null,embers=[],rims=[],completing=false,done=false,lastCheck=0;
 
   function layout(keep){
     var oldP=null,oldM=null,ox=0.5,oy=0.6;
@@ -94,7 +94,7 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     }
     mask.width=maskW;mask.height=maskH;
     mctx.clearRect(0,0,maskW,maskH);
-    brushR=0;eraseG=null;charG=null;embers=[];
+    brushR=0;eraseG=null;charG=null;embers=[];rims=[];
     paintPaper();
     paper.style.opacity=1;paper.style.visibility='visible';
     closing.classList.remove('show');
@@ -131,8 +131,8 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     eraseG.addColorStop(.88,'rgba(0,0,0,.5)');eraseG.addColorStop(1,'rgba(0,0,0,0)');
     charG=pctx.createRadialGradient(0,0,0,0,0,r);
     charG.addColorStop(0,'rgba(42,19,7,0)');charG.addColorStop(.70,'rgba(42,19,7,0)');
-    charG.addColorStop(.80,'rgba(40,17,7,.40)');charG.addColorStop(.88,'rgba(104,40,12,.40)');
-    charG.addColorStop(.95,'rgba(232,108,34,.40)');charG.addColorStop(1,'rgba(255,120,40,0)');
+    charG.addColorStop(.78,'rgba(38,16,6,.42)');charG.addColorStop(.9,'rgba(78,32,10,.34)');
+    charG.addColorStop(1,'rgba(96,40,12,0)');
   }
 
   function burnAt(x,y,r){
@@ -147,6 +147,7 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     pctx.restore();
     var mx=x/W*maskW,my=y/H*maskH,mr=Math.max(1,r/W*maskW);
     mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(mx,my,mr,0,6.2832);mctx.fill();
+    if(rims.length<90) rims.push({x:x,y:y,r:r*0.92,life:1});
     if(embers.length<160){
       embers.push({x:x+(Math.random()-.5)*r,y:y+(Math.random()-.5)*r,
         vx:(Math.random()-.5)*18,vy:-40-Math.random()*60,life:1,r:0.7+Math.random()*1.1});
@@ -200,6 +201,15 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     fctx.clearRect(0,0,W,H);
     fctx.globalCompositeOperation='lighter';
     var i,p,g;
+    for(i=rims.length-1;i>=0;i--){
+      p=rims[i];p.life-=0.055;
+      if(p.life<=0){rims.splice(i,1);continue;}
+      g=fctx.createRadialGradient(p.x,p.y,p.r*0.4,p.x,p.y,p.r*1.2);
+      g.addColorStop(0,'rgba(255,170,80,0)');
+      g.addColorStop(.5,'rgba(255,152,62,'+(0.5*p.life)+')');
+      g.addColorStop(1,'rgba(255,110,30,0)');
+      fctx.fillStyle=g;fctx.beginPath();fctx.arc(p.x,p.y,p.r*1.2,0,6.2832);fctx.fill();
+    }
     for(i=embers.length-1;i>=0;i--){
       p=embers[i];
       p.life-=0.05;p.x+=p.vx*0.016;p.y+=p.vy*0.016;p.vy+=20*0.016;
