@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;background:#050302;overflow:hidden;overscroll-behavior:none;
   -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{font-family:"Amiri","Geeza Pro","Times New Roman",serif}
-#scene{position:fixed;top:0;left:0;overflow:hidden;touch-action:none;
+#scene{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;touch-action:none;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#050302}
 #paper{position:absolute;left:13px;right:13px;top:20px;bottom:188px;z-index:1;border-radius:2px;
   background:
@@ -66,23 +66,23 @@ canvas{position:absolute;top:0;left:0;display:block}
   var lit=false,litAt=0,igniting=false;
 
   function layout(){
-    W=Math.round(window.innerWidth);H=Math.round(window.innerHeight);
+    var r0=scene.getBoundingClientRect();
+    W=Math.max(1,Math.round(r0.width));H=Math.max(1,Math.round(r0.height));
     DPR=Math.min(window.devicePixelRatio||1,2);
-    scene.style.width=W+'px';scene.style.height=H+'px';
     [veil,fx].forEach(function(c){
       c.width=Math.round(W*DPR);c.height=Math.round(H*DPR);
       c.style.width=W+'px';c.style.height=H+'px';
     });
     vctx.setTransform(DPR,0,0,DPR,0,0);fctx.setTransform(DPR,0,0,DPR,0,0);
-    paper.style.bottom=Math.round(Math.min(190,Math.max(150,H*0.22)))+'px';
     cx=Math.round(W*0.5);
-    baseY=H-46;
-    bh=Math.min(148,Math.max(96,H*0.17));
+    baseY=H-38;
+    bh=Math.min(148,Math.max(84,H*0.175));
     bw=Math.round(bh*0.235);
     topY=baseY-bh;
     wickY=topY-9;
-    if(!flame.tx){flame.x=flame.tx=W*0.5;flame.y=flame.ty=H*0.45;}
-    else{flame.x=flame.tx=Math.min(W-10,Math.max(10,flame.x));flame.y=flame.ty=Math.min(H-10,Math.max(10,flame.y));}
+    paper.style.bottom=(bh+48)+'px';
+    if(!flame.tx){flame.x=flame.tx=W*0.5;flame.y=flame.ty=H*0.42;}
+    else{flame.x=flame.tx=Math.min(W-8,Math.max(8,flame.x));flame.y=flame.ty=Math.min(H-8,Math.max(8,flame.y));}
   }
 
   function roundRect(ctx,x,y,w,h,r){
@@ -224,13 +224,9 @@ canvas{position:absolute;top:0;left:0;display:block}
   },{passive:true});
   window.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
 
-  var ow=window.innerWidth,oh=window.innerHeight;
-  window.addEventListener('resize',function(){
-    if(Math.abs(window.innerWidth-ow)>40||Math.abs(window.innerHeight-oh)>140){
-      ow=window.innerWidth;oh=window.innerHeight;layout();
-    }
-  });
-  window.addEventListener('orientationchange',function(){setTimeout(layout,300);});
+  window.addEventListener('resize',layout);
+  window.addEventListener('orientationchange',function(){setTimeout(layout,250);});
+  if(window.visualViewport) window.visualViewport.addEventListener('resize',layout);
 
   layout();
   requestAnimationFrame(frame);
