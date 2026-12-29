@@ -130,9 +130,9 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     eraseG.addColorStop(0,'rgba(0,0,0,1)');eraseG.addColorStop(.68,'rgba(0,0,0,1)');
     eraseG.addColorStop(.88,'rgba(0,0,0,.5)');eraseG.addColorStop(1,'rgba(0,0,0,0)');
     charG=pctx.createRadialGradient(0,0,0,0,0,r);
-    charG.addColorStop(0,'rgba(42,19,7,0)');charG.addColorStop(.72,'rgba(42,19,7,0)');
-    charG.addColorStop(.84,'rgba(58,26,10,.42)');charG.addColorStop(.94,'rgba(158,74,24,.22)');
-    charG.addColorStop(1,'rgba(170,88,30,0)');
+    charG.addColorStop(0,'rgba(42,19,7,0)');charG.addColorStop(.74,'rgba(42,19,7,0)');
+    charG.addColorStop(.84,'rgba(52,23,9,.40)');charG.addColorStop(.93,'rgba(150,66,20,.30)');
+    charG.addColorStop(1,'rgba(190,96,32,0)');
   }
 
   function burnAt(x,y,r){
@@ -156,9 +156,9 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
   function burnLine(x0,y0,x1,y1){
     var r=brushR||26,d=Math.hypot(x1-x0,y1-y0);
     var ux=d?(x1-x0)/d:0,uy=d?(y1-y0)/d:0;
-    var n=Math.max(1,Math.ceil(d/Math.max(8,r*0.3)));
+    var n=Math.max(1,Math.ceil(d/Math.max(6,r*0.22)));
     for(var i=1;i<=n;i++){
-      var t=i/n,off=(Math.random()-0.5)*r*0.45;
+      var t=i/n,off=(Math.random()-0.5)*r*0.2;
       burnAt(x0+(x1-x0)*t-uy*off,y0+(y1-y0)*t+ux*off,r);
     }
   }
