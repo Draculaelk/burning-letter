@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080403">
+<title>رسالة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#070403;overflow:hidden;overscroll-behavior:none;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:"Amiri","Geeza Pro","Times New Roman",serif;color:#f0d9a8}
+#stage{position:fixed;top:0;left:0;overflow:hidden;touch-action:none;-webkit-user-select:none;
+  user-select:none;-webkit-touch-callout:none;
+  background:radial-gradient(95% 62% at 50% 6%,#1d1209 0%,#0d0805 46%,#050302 100%)}
+#letter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:8vh 24px 11vh;text-align:center}
+#poem{margin:0;font-size:clamp(16px,4.6vw,26px);line-height:2.18;color:#f6dfb2;
+  text-shadow:0 0 24px rgba(255,172,84,.16),0 1px 0 rgba(0,0,0,.35)}
+#poem .l{display:block;margin:.05em 0}
+#closing{margin-top:2em;font-size:.7em;line-height:2;color:#cb9d59;opacity:0;transform:translateY(10px);
+  transition:opacity 2.6s ease,transform 2.6s ease}
+#closing.show{opacity:.9;transform:none}
+canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
+#paper{z-index:2;transition:opacity .7s ease}
+#fx{z-index:3;pointer-events:none}
+#hint{position:absolute;z-index:4;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));
+  text-align:center;color:#8a6743;font-size:16px;letter-spacing:.02em;pointer-events:none;
+  transition:opacity 1.4s ease;animation:breathe 3.8s ease-in-out infinite}
+#hint.hide{opacity:0;animation:none}
+@keyframes breathe{0%,100%{opacity:.4}50%{opacity:.8}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="letter">
+    <div id="poem">
+      <span class="l">كأنَّها مثلَ ما تهواه قد خُلقت</span>
+      <span class="l">في رونقِ الحسنِ لا طولٌ ولا قِصرُ</span>
+      <span class="l">الوردُ من خدِّها يحمرُّ من خجلٍ</span>
+      <span class="l">والغصنُ من قدِّها يزهو به الثَّمرُ</span>
+      <span class="l">البدرُ طلعتها والمسكُ نكهتها</span>
+      <span class="l">والغصنُ قامتها ما مثلها بشرُ</span>
+      <span class="l">كأنها أفرغت من ماء لؤلؤةٍ</span>
+      <span class="l">في كلِّ جارحةٍ من حسنها قمرُ</span>
+    </div>
+    <div id="closing">لم أكتبْ هذا ليُقرأ… كتبتُه لكِ.</div>
+  </div>
+  <canvas id="paper"></canvas>
+  <canvas id="fx"></canvas>
+  <div id="hint">مرّر الشمعة على الورقة</div>
+</div>
+<script>
+(function(){
+  var stage=document.getElementById('stage'),paper=document.getElementById('paper'),
+      fx=document.getElementById('fx'),hint=document.getElementById('hint'),
+      closing=document.getElementById('closing');
+  var pctx=paper.getContext('2d'),fctx=fx.getContext('2d');
+  var mask=document.createElement('canvas'),mctx=mask.getContext('2d',{willReadFrequently:true});
+  var W=0,H=0,DPR=1,maskW=64,maskH=80;
+  var brushR=0,eraseG=null,charG=null;
+  var flame={x:0,y:0,tx:0,ty:0};
+  var dragging=false,last=null,embers=[],completing=false,done=false,lastCheck=0;
+
+  function layout(){
+    W=Math.round(window.innerWidth);H=Math.round(window.innerHeight);
+    DPR=Math.min(window.devicePixelRatio||1,2);
+    stage.style.width=W+'px';stage.style.height=H+'px';
+    [paper,fx].forEach(function(c){
+      c.width=Math.round(W*DPR);c.height=Math.round(H*DPR);
+      c.style.width=W+'px';c.style.height=H+'px';
+    });
+    pctx.setTransform(DPR,0,0,DPR,0,0);fctx.setTransform(DPR,0,0,DPR,0,0);
+    maskW=64;maskH=Math.max(48,Math.round(64*H/W));
+    mask.width=maskW;mask.height=maskH;
+    mctx.fillStyle='#000';mctx.fillRect(0,0,maskW,maskH);
+    brushR=0;eraseG=null;charG=null;embers=[];
+    paintPaper();
+    paper.style.opacity=1;paper.style.visibility='visible';
+    closing.classList.remove('show');
+    hint.classList.remove('hide');
+    done=false;completing=false;
+    flame.x=W*0.5;flame.y=H*0.6;flame.tx=flame.x;flame.ty=flame.y;
+  }
+
+  function paintPaper(){
+    pctx.globalCompositeOperation='source-over';
+    pctx.clearRect(0,0,W,H);
+    var g=pctx.createLinearGradient(0,0,W*0.6,H);
+    g.addColorStop(0,'#f3e7cf');g.addColorStop(.55,'#ead9ba');g.addColorStop(1,'#ddc7a2');
+    pctx.fillStyle=g;pctx.fillRect(0,0,W,H);
+    var i,x,y;
+    for(i=0;i<2400;i++){
+      x=Math.random()*W;y=Math.random()*H;
+      pctx.fillStyle='rgba('+(150+(Math.random()*70|0))+','+(118+(Math.random()*55|0))+',80,'+(Math.random()*0.075)+')';
+      pctx.beginPath();pctx.arc(x,y,Math.random()*1.5+.25,0,6.2832);pctx.fill();
+    }
+    var v=pctx.createRadialGradient(W*0.5,H*0.45,Math.min(W,H)*0.2,W*0.5,H*0.5,Math.max(W,H)*0.8);
+    v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(94,60,26,0.24)');
+    pctx.fillStyle=v;pctx.fillRect(0,0,W,H);
+  }
+
+  function makeBrush(r){
+    brushR=r;
+    eraseG=pctx.createRadialGradient(0,0,0,0,0,r);
+    eraseG.addColorStop(0,'rgba(0,0,0,1)');eraseG.addColorStop(.6,'rgba(0,0,0,1)');
+    eraseG.addColorStop(.85,'rgba(0,0,0,.6)');eraseG.addColorStop(1,'rgba(0,0,0,0)');
+    charG=pctx.createRadialGradient(0,0,0,0,0,r);
+    charG.addColorStop(0,'rgba(42,19,7,0)');charG.addColorStop(.58,'rgba(42,19,7,0)');
+    charG.addColorStop(.76,'rgba(52,24,8,.55)');charG.addColorStop(.9,'rgba(122,60,20,.28)');
+    charG.addColorStop(1,'rgba(150,78,24,0)');
+  }
+
+  function burnAt(x,y,r){
+    if(!eraseG||Math.abs(r-brushR)>1.5) makeBrush(r);
+    pctx.save();
+    pctx.translate(x,y);
+    pctx.globalCompositeOperation='destination-out';
+    pctx.fillStyle=eraseG;pctx.fillRect(-r,-r,2*r,2*r);
+    pctx.globalCompositeOperation='source-atop';
+    pctx.fillStyle=charG;pctx.fillRect(-r,-r,2*r,2*r);
+    pctx.globalCompositeOperation='source-over';
+    pctx.restore();
+    var mx=x/W*maskW,my=y/H*maskH,mr=Math.max(1,r/W*maskW);
+    mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(mx,my,mr,0,6.2832);mctx.fill();
+    if(embers.length<220){
+      embers.push({x:x+(Math.random()-.5)*r*1.2,y:y+(Math.random()-.5)*r*1.2,
+        vx:(Math.random()-.5)*24,vy:-34-Math.random()*46,life:1,r:1+Math.random()*1.8});
+    }
+  }
+
+  function burnLine(x0,y0,x1,y1){
+    var r=brushR||28,d=Math.hypot(x1-x0,y1-y0);
+    var n=Math.max(1,Math.ceil(d/Math.max(9,r*0.34)));
+    for(var i=1;i<=n;i++){
+      var t=i/n;
+      burnAt(x0+(x1-x0)*t,y0+(y1-y0)*t,r);
+    }
+  }
+
+  function coverage(){
+    var d=mctx.getImageData(0,0,maskW,maskH).data,n=0;
+    for(var i=3;i<d.length;i+=4) if(d[i]>128) n++;
+    return n/(maskW*maskH);
+  }
+
+  function complete(){
+    completing=true;hint.classList.add('hide');
+    var t0=performance.now(),dur=1100,r=Math.max(58,Math.min(112,W*0.3));
+    function step(now){
+      var k=Math.min(1,(now-t0)/dur),n=Math.ceil(16*k)+5;
+      for(var i=0;i<n;i++){
+        burnAt(Math.random()*W,Math.random()*H,r*(0.55+Math.random()*0.7));
+      }
+      if(k<1){requestAnimationFrame(step);}
+      else{
+        paper.style.opacity=0;
+        setTimeout(function(){paper.style.visibility='hidden';},800);
+        closing.classList.add('show');
+        done=true;completing=false;
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function drawFx(now){
+    fctx.clearRect(0,0,W,H);
+    fctx.globalCompositeOperation='lighter';
+    var i,p,g;
+    for(i=embers.length-1;i>=0;i--){
+      p=embers[i];
+      p.life-=0.018;p.x+=p.vx*0.016;p.y+=p.vy*0.016;p.vy+=26*0.016;
+      if(p.life<=0){embers.splice(i,1);continue;}
+      g=fctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*6);
+      g.addColorStop(0,'rgba(255,196,120,'+(0.45*p.life)+')');
+      g.addColorStop(1,'rgba(255,120,30,0)');
+      fctx.fillStyle=g;fctx.beginPath();fctx.arc(p.x,p.y,p.r*6,0,6.2832);fctx.fill();
+    }
+    var fl=0.86+0.14*Math.sin(now*0.011)+0.07*Math.sin(now*0.037+1.3);
+    var x=flame.x,y=flame.y;
+    g=fctx.createRadialGradient(x,y-18,0,x,y-18,160*fl);
+    g.addColorStop(0,'rgba(255,170,90,0.20)');
+    g.addColorStop(.45,'rgba(255,132,52,0.07)');
+    g.addColorStop(1,'rgba(255,110,40,0)');
+    fctx.fillStyle=g;fctx.beginPath();fctx.arc(x,y-18,160*fl,0,6.2832);fctx.fill();
+    var h=36*fl,w=13.5*fl;
+    fctx.beginPath();
+    fctx.moveTo(x,y-h);
+    fctx.bezierCurveTo(x+w*0.9,y-h*0.5,x+w,y-h*0.12,x,y+1);
+    fctx.bezierCurveTo(x-w,y-h*0.12,x-w*0.9,y-h*0.5,x,y-h);
+    g=fctx.createLinearGradient(x,y-h,x,y);
+    g.addColorStop(0,'rgba(255,146,58,0.7)');
+    g.addColorStop(.5,'rgba(255,196,112,0.92)');
+    g.addColorStop(1,'rgba(255,238,196,0.95)');
+    fctx.fillStyle=g;fctx.fill();
+    var h2=h*0.56,w2=w*0.46;
+    fctx.beginPath();
+    fctx.moveTo(x,y-h2);
+    fctx.bezierCurveTo(x+w2,y-h2*0.5,x+w2,y-h2*0.05,x,y+0.5);
+    fctx.bezierCurveTo(x-w2,y-h2*0.05,x-w2,y-h2*0.5,x,y-h2);
+    g=fctx.createLinearGradient(x,y-h2,x,y);
+    g.addColorStop(0,'rgba(255,252,235,0.85)');
+    g.addColorStop(1,'rgba(255,244,210,0.95)');
+    fctx.fillStyle=g;fctx.fill();
+    fctx.globalCompositeOperation='source-over';
+  }
+
+  function frame(now){
+    flame.x+=(flame.tx-flame.x)*0.2;
+    flame.y+=(flame.ty-flame.y)*0.2;
+    drawFx(now);
+    if(!done&&!completing&&now-lastCheck>320){
+      lastCheck=now;
+      if(coverage()>0.55) complete();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function point(e){
+    var r=stage.getBoundingClientRect();
+    return {x:e.clientX-r.left,y:e.clientY-r.top};
+  }
+
+  window.addEventListener('pointerdown',function(e){
+    if(e.target===hint) return;
+    var p=point(e);
+    hint.classList.add('hide');
+    flame.x=p.x;flame.y=p.y;flame.tx=p.x;flame.ty=p.y;
+    if(done) return;
+    dragging=true;last=p;
+    burnAt(p.x,p.y,brushR||Math.max(26,Math.min(50,W*0.13)));
+  },{passive:true});
+
+  window.addEventListener('pointermove',function(e){
+    var p=point(e);
+    flame.tx=p.x;flame.ty=p.y;
+    if(dragging&&!done){
+      if(last) burnLine(last.x,last.y,p.x,p.y);
+      else burnAt(p.x,p.y,brushR);
+      last=p;
+    }
+  },{passive:true});
+
+  function stop(){dragging=false;last=null;}
+  window.addEventListener('pointerup',stop,{passive:true});
+  window.addEventListener('pointercancel',stop,{passive:true});
+  window.addEventListener('blur',stop);
+  window.addEventListener('touchmove',function(e){if(dragging)e.preventDefault();},{passive:false});
+
+  var ow=window.innerWidth,oh=window.innerHeight;
+  window.addEventListener('resize',function(){
+    if(Math.abs(window.innerWidth-ow)>40||Math.abs(window.innerHeight-oh)>140){layout();ow=window.innerWidth;oh=window.innerHeight;}
+  });
+  window.addEventListener('orientationchange',function(){setTimeout(layout,300);});
+
+  layout();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
