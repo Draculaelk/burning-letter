@@ -130,9 +130,9 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     eraseG.addColorStop(0,'rgba(0,0,0,1)');eraseG.addColorStop(.68,'rgba(0,0,0,1)');
     eraseG.addColorStop(.88,'rgba(0,0,0,.5)');eraseG.addColorStop(1,'rgba(0,0,0,0)');
     charG=pctx.createRadialGradient(0,0,0,0,0,r);
-    charG.addColorStop(0,'rgba(42,19,7,0)');charG.addColorStop(.74,'rgba(42,19,7,0)');
-    charG.addColorStop(.82,'rgba(46,20,8,.42)');charG.addColorStop(.9,'rgba(122,48,14,.42)');
-    charG.addColorStop(.96,'rgba(226,104,32,.42)');charG.addColorStop(1,'rgba(255,120,40,0)');
+    charG.addColorStop(0,'rgba(42,19,7,0)');charG.addColorStop(.70,'rgba(42,19,7,0)');
+    charG.addColorStop(.80,'rgba(40,17,7,.40)');charG.addColorStop(.88,'rgba(104,40,12,.40)');
+    charG.addColorStop(.95,'rgba(232,108,34,.40)');charG.addColorStop(1,'rgba(255,120,40,0)');
   }
 
   function burnAt(x,y,r){
@@ -241,7 +241,7 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     drawFx(now);
     if(!done&&!completing&&now-lastCheck>320){
       lastCheck=now;
-      if(coverage()>0.5) complete();
+      if(coverage()>0.45) complete();
     }
     requestAnimationFrame(frame);
   }
@@ -258,7 +258,7 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     flame.x=p.x;flame.y=p.y;flame.tx=p.x;flame.ty=p.y;
     if(done) return;
     dragging=true;last=p;
-    burnAt(p.x,p.y,brushR||Math.max(20,Math.min(40,W*0.09)));
+    burnAt(p.x,p.y,brushR||Math.max(17,Math.min(28,W*0.066)));
   },{passive:true});
 
   window.addEventListener('pointermove',function(e){
