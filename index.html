@@ -3,42 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080403">
+<meta name="theme-color" content="#050302">
 <title>رسالة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#070403;overflow:hidden;overscroll-behavior:none;
+html,body{margin:0;height:100%;background:#050302;overflow:hidden;overscroll-behavior:none;
   -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-body{font-family:"Amiri","Geeza Pro","Times New Roman",serif;color:#f0d9a8}
-#stage{position:fixed;top:0;left:0;overflow:hidden;touch-action:none;-webkit-user-select:none;
-  user-select:none;-webkit-touch-callout:none;
+body{font-family:"Amiri","Geeza Pro","Times New Roman",serif}
+#scene{position:fixed;top:0;left:0;overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#050302}
+#paper{position:absolute;left:13px;right:13px;top:20px;bottom:188px;z-index:1;border-radius:2px;
   background:
-    radial-gradient(78% 46% at 50% 47%,rgba(126,64,24,0.30),rgba(0,0,0,0) 72%),
-    radial-gradient(95% 62% at 50% 8%,#2b1911 0%,#170e08 48%,#0b0603 100%)}
-#letter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:8vh 24px 11vh;text-align:center}
-#poem{margin:0;font-size:clamp(16px,4.6vw,26px);line-height:2.18;color:#f6dfb2;
-  text-shadow:0 0 24px rgba(255,172,84,.16),0 1px 0 rgba(0,0,0,.35)}
-#poem .l{display:block;margin:.05em 0}
-#closing{margin-top:2em;font-size:.7em;line-height:2;color:#cb9d59;opacity:0;transform:translateY(10px);
-  transition:opacity 2.6s ease,transform 2.6s ease}
-#closing.show{opacity:.9;transform:none}
-canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
-#paper{z-index:2;transition:opacity .7s ease}
-#fx{z-index:3;pointer-events:none}
-#hint{position:absolute;z-index:4;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));
-  text-align:center;color:#7d5a35;font-size:17px;letter-spacing:.02em;pointer-events:none;
-  transition:opacity 1.4s ease;animation:breathe 3.8s ease-in-out infinite}
-#hint.hide{opacity:0;animation:none}
-@keyframes breathe{0%,100%{opacity:.4}50%{opacity:.8}}
+    radial-gradient(150% 85% at 50% 112%,rgba(255,206,140,.5),rgba(255,206,140,0) 60%),
+    linear-gradient(180deg,#dcc9a4 0%,#ecdfc0 42%,#e6d4b0 100%);
+  box-shadow:0 0 70px rgba(0,0,0,.85),inset 0 0 70px rgba(120,78,38,.3);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 16px;overflow:hidden}
+#paper::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:radial-gradient(rgba(112,82,46,.08) 1px,transparent 1px);background-size:4px 4px}
+#poem{margin:0;text-align:center;color:#3a2312;font-size:clamp(15px,4.2vw,23px);line-height:2.02;
+  position:relative;z-index:1}
+#poem .l{display:block;margin:.04em 0;opacity:0;transform:translateY(7px);
+  transition:opacity 1.2s ease,transform 1.2s ease}
+#poem .l.on{opacity:1;transform:none}
+#closing{margin-top:1.7em;font-size:.7em;color:#6b4a2a;opacity:0;transition:opacity 2.2s ease;
+  position:relative;z-index:1}
+#closing.show{opacity:.95}
+canvas{position:absolute;top:0;left:0;display:block}
+#veil{z-index:3}
+#fx{z-index:4;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="stage">
-  <div id="letter">
+<div id="scene">
+  <div id="paper">
     <div id="poem">
       <span class="l">كأنَّها مثلَ ما تهواه قد خُلقت</span>
       <span class="l">في رونقِ الحسنِ لا طولٌ ولا قِصرُ</span>
@@ -51,258 +52,183 @@ canvas{position:absolute;top:0;left:0;display:block;touch-action:none}
     </div>
     <div id="closing">لم أكتبْ هذا ليُقرأ… كتبتُه لكِ.</div>
   </div>
-  <canvas id="paper"></canvas>
+  <canvas id="veil"></canvas>
   <canvas id="fx"></canvas>
-  <div id="hint">مرّر الشمعة على الورقة</div>
 </div>
 <script>
 (function(){
-  var stage=document.getElementById('stage'),paper=document.getElementById('paper'),poemEl=document.getElementById('poem'),
-      fx=document.getElementById('fx'),hint=document.getElementById('hint'),
-      closing=document.getElementById('closing');
-  var pctx=paper.getContext('2d'),fctx=fx.getContext('2d');
-  var mask=document.createElement('canvas'),mctx=mask.getContext('2d',{willReadFrequently:true});
-  var W=0,H=0,DPR=1,maskW=64,maskH=80;
-  var brushR=0,eraseG=null,charG=null;
+  var scene=document.getElementById('scene'),
+      veil=document.getElementById('veil'),fx=document.getElementById('fx'),
+      paper=document.getElementById('paper'),closing=document.getElementById('closing'),
+      lines=[].slice.call(document.querySelectorAll('#poem .l'));
+  var vctx=veil.getContext('2d'),fctx=fx.getContext('2d');
+  var W=0,H=0,DPR=1;
+  var cx=0,baseY=0,bh=0,bw=0,topY=0,wickY=0;
   var flame={x:0,y:0,tx:0,ty:0};
-  var dragging=false,last=null,embers=[],rims=[],completing=false,done=false,lastCheck=0;
+  var lit=false,litAt=0,igniting=false;
 
-  function layout(keep){
-    var oldP=null,oldM=null,ox=0.5,oy=0.6;
-    if(keep&&paper.width){
-      oldP=document.createElement('canvas');oldP.width=paper.width;oldP.height=paper.height;
-      oldP.getContext('2d').drawImage(paper,0,0);
-      oldM=document.createElement('canvas');oldM.width=maskW;oldM.height=maskH;
-      oldM.getContext('2d').drawImage(mask,0,0);
-      ox=flame.x/Math.max(1,W);oy=flame.y/Math.max(1,H);
-    }
+  function layout(){
     W=Math.round(window.innerWidth);H=Math.round(window.innerHeight);
     DPR=Math.min(window.devicePixelRatio||1,2);
-    stage.style.width=W+'px';stage.style.height=H+'px';
-    [paper,fx].forEach(function(c){
+    scene.style.width=W+'px';scene.style.height=H+'px';
+    [veil,fx].forEach(function(c){
       c.width=Math.round(W*DPR);c.height=Math.round(H*DPR);
       c.style.width=W+'px';c.style.height=H+'px';
     });
-    pctx.setTransform(DPR,0,0,DPR,0,0);fctx.setTransform(DPR,0,0,DPR,0,0);
-    maskW=64;maskH=Math.max(48,Math.round(64*H/W));
-    if(keep&&oldM){
-      mask.width=maskW;mask.height=maskH;
-      mctx.drawImage(oldM,0,0,maskW,maskH);
-      pctx.drawImage(oldP,0,0,W,H);
-      flame.x=flame.tx=ox*W;flame.y=flame.ty=oy*H;
-      return;
-    }
-    mask.width=maskW;mask.height=maskH;
-    mctx.clearRect(0,0,maskW,maskH);
-    brushR=0;eraseG=null;charG=null;embers=[];rims=[];
-    paintPaper();
-    paper.style.opacity=1;paper.style.visibility='visible';
-    closing.classList.remove('show');
-    hint.classList.remove('hide');
-    done=false;completing=false;
-    flame.x=W*0.5;flame.y=H*0.6;flame.tx=flame.x;flame.ty=flame.y;
+    vctx.setTransform(DPR,0,0,DPR,0,0);fctx.setTransform(DPR,0,0,DPR,0,0);
+    paper.style.bottom=Math.round(Math.min(190,Math.max(150,H*0.22)))+'px';
+    cx=Math.round(W*0.5);
+    baseY=H-46;
+    bh=Math.min(148,Math.max(96,H*0.17));
+    bw=Math.round(bh*0.235);
+    topY=baseY-bh;
+    wickY=topY-9;
+    if(!flame.tx){flame.x=flame.tx=W*0.5;flame.y=flame.ty=H*0.45;}
+    else{flame.x=flame.tx=Math.min(W-10,Math.max(10,flame.x));flame.y=flame.ty=Math.min(H-10,Math.max(10,flame.y));}
   }
 
-  function paintPaper(){
-    pctx.globalCompositeOperation='source-over';
-    pctx.clearRect(0,0,W,H);
-    var g=pctx.createLinearGradient(0,0,W*0.6,H);
-    g.addColorStop(0,'#f3e7cf');g.addColorStop(.55,'#ead9ba');g.addColorStop(1,'#ddc7a2');
-    pctx.fillStyle=g;pctx.fillRect(0,0,W,H);
-    var i,x,y;
-    for(i=0;i<2400;i++){
-      x=Math.random()*W;y=Math.random()*H;
-      pctx.fillStyle='rgba('+(150+(Math.random()*70|0))+','+(118+(Math.random()*55|0))+',80,'+(Math.random()*0.075)+')';
-      pctx.beginPath();pctx.arc(x,y,Math.random()*1.5+.25,0,6.2832);pctx.fill();
-    }
-    var v=pctx.createRadialGradient(W*0.5,H*0.45,Math.min(W,H)*0.2,W*0.5,H*0.5,Math.max(W,H)*0.8);
-    v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(94,60,26,0.26)');
-    pctx.fillStyle=v;pctx.fillRect(0,0,W,H);
-    pctx.strokeStyle='rgba(126,88,46,0.30)';pctx.lineWidth=1;
-    pctx.strokeRect(15.5,15.5,W-31,H-31);
-    pctx.strokeStyle='rgba(126,88,46,0.16)';
-    pctx.strokeRect(20.5,20.5,W-41,H-41);
+  function roundRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+    ctx.closePath();
   }
 
-  function makeBrush(r){
-    brushR=r;
-    eraseG=pctx.createRadialGradient(0,0,0,0,0,r);
-    eraseG.addColorStop(0,'rgba(0,0,0,1)');eraseG.addColorStop(.68,'rgba(0,0,0,1)');
-    eraseG.addColorStop(.88,'rgba(0,0,0,.5)');eraseG.addColorStop(1,'rgba(0,0,0,0)');
-    charG=pctx.createRadialGradient(0,0,0,0,0,r);
-    charG.addColorStop(0,'rgba(42,19,7,0)');charG.addColorStop(.70,'rgba(42,19,7,0)');
-    charG.addColorStop(.78,'rgba(38,16,6,.42)');charG.addColorStop(.9,'rgba(78,32,10,.34)');
-    charG.addColorStop(1,'rgba(96,40,12,0)');
-  }
-
-  function burnAt(x,y,r){
-    if(!eraseG||Math.abs(r-brushR)>1.5) makeBrush(r);
-    pctx.save();
-    pctx.translate(x,y);
-    pctx.globalCompositeOperation='destination-out';
-    pctx.fillStyle=eraseG;pctx.fillRect(-r,-r,2*r,2*r);
-    pctx.globalCompositeOperation='source-atop';
-    pctx.fillStyle=charG;pctx.fillRect(-r,-r,2*r,2*r);
-    pctx.globalCompositeOperation='source-over';
-    pctx.restore();
-    var mx=x/W*maskW,my=y/H*maskH,mr=Math.max(1,r/W*maskW);
-    mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(mx,my,mr,0,6.2832);mctx.fill();
-    if(rims.length<90) rims.push({x:x,y:y,r:r*0.92,life:1});
-    if(embers.length<160){
-      embers.push({x:x+(Math.random()-.5)*r,y:y+(Math.random()-.5)*r,
-        vx:(Math.random()-.5)*18,vy:-40-Math.random()*60,life:1,r:0.7+Math.random()*1.1});
-    }
-  }
-
-  function burnLine(x0,y0,x1,y1){
-    var r=brushR||26,d=Math.hypot(x1-x0,y1-y0);
-    var ux=d?(x1-x0)/d:0,uy=d?(y1-y0)/d:0;
-    var n=Math.max(1,Math.ceil(d/Math.max(6,r*0.22)));
-    for(var i=1;i<=n;i++){
-      var t=i/n,off=(Math.random()-0.5)*r*0.2;
-      burnAt(x0+(x1-x0)*t-uy*off,y0+(y1-y0)*t+ux*off,r);
-    }
-  }
-
-  function coverage(){
-    var d=mctx.getImageData(0,0,maskW,maskH).data;
-    var r=poemEl.getBoundingClientRect();
-    var x0=Math.max(0,Math.floor(r.left/W*maskW)),x1=Math.min(maskW,Math.ceil(r.right/W*maskW));
-    var y0=Math.max(0,Math.floor(r.top/H*maskH)),y1=Math.min(maskH,Math.ceil(r.bottom/H*maskH));
-    var tot=0,all=0,pt=0,pb=0,x,y;
-    for(y=0;y<maskH;y++)for(x=0;x<maskW;x++){
-      var a=d[(y*maskW+x)*4+3]>128;
-      tot++;if(a)all++;
-      if(x>=x0&&x<x1&&y>=y0&&y<y1){pt++;if(a)pb++;}
-    }
-    return {all:all/tot,poem:pt?pb/pt:0};
-  }
-
-  function complete(){
-    completing=true;hint.classList.add('hide');
-    var t0=performance.now(),dur=1100,r=Math.max(58,Math.min(112,W*0.3));
-    function step(now){
-      var k=Math.min(1,(now-t0)/dur),n=Math.ceil(16*k)+5;
-      for(var i=0;i<n;i++){
-        burnAt(Math.random()*W,Math.random()*H,r*(0.55+Math.random()*0.7));
-      }
-      if(k<1){requestAnimationFrame(step);}
-      else{
-        paper.style.opacity=0;
-        setTimeout(function(){paper.style.visibility='hidden';},800);
-        closing.classList.add('show');
-        done=true;completing=false;
-      }
-    }
-    requestAnimationFrame(step);
-  }
-
-  function drawFx(now){
-    fctx.clearRect(0,0,W,H);
-    fctx.globalCompositeOperation='lighter';
-    var i,p,g;
-    for(i=rims.length-1;i>=0;i--){
-      p=rims[i];p.life-=0.055;
-      if(p.life<=0){rims.splice(i,1);continue;}
-      g=fctx.createRadialGradient(p.x,p.y,p.r*0.4,p.x,p.y,p.r*1.2);
-      g.addColorStop(0,'rgba(255,170,80,0)');
-      g.addColorStop(.5,'rgba(255,152,62,'+(0.5*p.life)+')');
-      g.addColorStop(1,'rgba(255,110,30,0)');
-      fctx.fillStyle=g;fctx.beginPath();fctx.arc(p.x,p.y,p.r*1.2,0,6.2832);fctx.fill();
-    }
-    for(i=embers.length-1;i>=0;i--){
-      p=embers[i];
-      p.life-=0.05;p.x+=p.vx*0.016;p.y+=p.vy*0.016;p.vy+=20*0.016;
-      if(p.life<=0){embers.splice(i,1);continue;}
-      g=fctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*3);
-      g.addColorStop(0,'rgba(255,228,175,'+(0.8*p.life)+')');
-      g.addColorStop(1,'rgba(255,130,40,0)');
-      fctx.fillStyle=g;fctx.beginPath();fctx.arc(p.x,p.y,p.r*3,0,6.2832);fctx.fill();
-    }
-    var fl=0.86+0.14*Math.sin(now*0.011)+0.07*Math.sin(now*0.037+1.3);
-    var sway=Math.sin(now*0.0043)*2.4+Math.sin(now*0.0117)*1.1;
-    var x=flame.x,y=flame.y;
-    g=fctx.createRadialGradient(x,y-22,0,x,y-22,170*fl);
-    g.addColorStop(0,'rgba(255,176,96,0.22)');
-    g.addColorStop(.42,'rgba(255,138,58,0.075)');
-    g.addColorStop(1,'rgba(255,110,40,0)');
-    fctx.fillStyle=g;fctx.beginPath();fctx.arc(x,y-22,170*fl,0,6.2832);fctx.fill();
-    var h=45*fl,w=15*fl;
+  function flameShape(x,base,h,w,alpha,now,seed){
+    var fl=0.88+0.12*Math.sin(now*0.011+seed)+0.06*Math.sin(now*0.037+seed*2);
+    var sway=Math.sin(now*0.0043+seed)*2.2+Math.sin(now*0.0117+seed)*1.0;
+    var hh=h*fl,ww=w*fl;
     fctx.save();
-    fctx.shadowColor='rgba(255,140,50,0.85)';fctx.shadowBlur=22;
+    fctx.globalAlpha=alpha;
+    fctx.shadowColor='rgba(255,140,50,.85)';fctx.shadowBlur=20;
     fctx.beginPath();
-    fctx.moveTo(x+sway*1.6,y-h);
-    fctx.bezierCurveTo(x+w*1.05+sway*0.6,y-h*0.55,x+w*0.95,y-h*0.1,x,y+1);
-    fctx.bezierCurveTo(x-w*0.95,y-h*0.1,x-w*1.05+sway*0.6,y-h*0.55,x+sway*1.6,y-h);
-    g=fctx.createLinearGradient(x,y-h,x,y);
-    g.addColorStop(0,'rgba(255,138,48,0.5)');
-    g.addColorStop(.45,'rgba(255,182,96,0.85)');
-    g.addColorStop(1,'rgba(255,232,180,0.92)');
+    fctx.moveTo(x+sway*1.5,base-hh);
+    fctx.bezierCurveTo(x+ww*1.02+sway*0.5,base-hh*0.55,x+ww*0.92,base-hh*0.1,x,base+1);
+    fctx.bezierCurveTo(x-ww*0.92,base-hh*0.1,x-ww*1.02+sway*0.5,base-hh*0.55,x+sway*1.5,base-hh);
+    var g=fctx.createLinearGradient(x,base-hh,x,base);
+    g.addColorStop(0,'rgba(255,136,44,.55)');
+    g.addColorStop(.45,'rgba(255,182,92,.88)');
+    g.addColorStop(1,'rgba(255,236,186,.95)');
     fctx.fillStyle=g;fctx.fill();
-    fctx.shadowBlur=8;
-    var h2=h*0.62,w2=w*0.5;
+    fctx.shadowBlur=7;
+    var h2=hh*0.6,w2=ww*0.5;
     fctx.beginPath();
-    fctx.moveTo(x+sway*0.9,y-h2);
-    fctx.bezierCurveTo(x+w2+sway*0.4,y-h2*0.5,x+w2,y-h2*0.06,x,y+0.5);
-    fctx.bezierCurveTo(x-w2,y-h2*0.06,x-w2+sway*0.4,y-h2*0.5,x+sway*0.9,y-h2);
-    g=fctx.createLinearGradient(x,y-h2,x,y);
-    g.addColorStop(0,'rgba(255,246,214,0.72)');
-    g.addColorStop(1,'rgba(255,252,238,0.95)');
+    fctx.moveTo(x+sway*0.8,base-h2);
+    fctx.bezierCurveTo(x+w2+sway*0.3,base-h2*0.5,x+w2,base-h2*0.06,x,base+0.5);
+    fctx.bezierCurveTo(x-w2,base-h2*0.06,x-w2+sway*0.3,base-h2*0.5,x+sway*0.8,base-h2);
+    g=fctx.createLinearGradient(x,base-h2,x,base);
+    g.addColorStop(0,'rgba(255,248,220,.7)');
+    g.addColorStop(1,'rgba(255,253,240,.95)');
     fctx.fillStyle=g;fctx.fill();
     fctx.restore();
-    fctx.globalCompositeOperation='source-over';
+  }
+
+  function glow(x,y,r,alpha,c0,c1){
+    var g=fctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,c0.replace('%A%',alpha));
+    g.addColorStop(1,c1.replace('%A%','0'));
+    fctx.fillStyle=g;fctx.beginPath();fctx.arc(x,y,r,0,6.2832);fctx.fill();
+  }
+
+  function drawCandle(alpha,now){
+    fctx.save();
+    fctx.globalAlpha=alpha;
+    var g=fctx.createLinearGradient(cx-bw/2,0,cx+bw/2,0);
+    g.addColorStop(0,'#f7ebcb');g.addColorStop(.42,'#e9d6ad');g.addColorStop(1,'#b1936a');
+    fctx.fillStyle=g;
+    roundRect(fctx,cx-bw/2,topY,bw,bh,bw*0.34);fctx.fill();
+    fctx.beginPath();fctx.ellipse(cx,topY+1,bw/2,bw*0.17,0,0,6.2832);
+    fctx.fillStyle='#fdf3da';fctx.fill();
+    fctx.beginPath();fctx.ellipse(cx,topY+3,bw*0.31,bw*0.1,0,0,6.2832);
+    fctx.fillStyle='rgba(160,126,84,.55)';fctx.fill();
+    fctx.strokeStyle='#2a1a0c';fctx.lineWidth=1.8;fctx.lineCap='round';
+    fctx.beginPath();fctx.moveTo(cx,topY);fctx.lineTo(cx+0.5,wickY);fctx.stroke();
+    fctx.restore();
+  }
+
+  function punch(x,y,r,maxA){
+    var g=vctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,'rgba(0,0,0,'+maxA+')');
+    g.addColorStop(.45,'rgba(0,0,0,'+(maxA*0.9)+')');
+    g.addColorStop(.75,'rgba(0,0,0,'+(maxA*0.45)+')');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    vctx.fillStyle=g;vctx.beginPath();vctx.arc(x,y,r,0,6.2832);vctx.fill();
+  }
+
+  function ignite(){
+    if(lit||igniting) return;
+    igniting=true;lit=true;litAt=performance.now();
+    lines.forEach(function(el,i){setTimeout(function(){el.classList.add('on');},420+i*130);});
+    setTimeout(function(){closing.classList.add('show');},420+lines.length*130+700);
   }
 
   function frame(now){
-    flame.x+=(flame.tx-flame.x)*0.2;
-    flame.y+=(flame.ty-flame.y)*0.2;
-    drawFx(now);
-    if(!done&&!completing&&now-lastCheck>320){
-      lastCheck=now;
-      var cv=coverage();
-      if(cv.poem>0.62||cv.all>0.45) complete();
+    flame.x+=(flame.tx-flame.x)*0.22;
+    flame.y+=(flame.ty-flame.y)*0.22;
+    var dx=flame.x-cx,dy=flame.y-wickY;
+    var dist=Math.sqrt(dx*dx+dy*dy);
+    var prox=Math.max(0,1-dist/230);
+
+    if(!lit&&dist<58) ignite();
+
+    vctx.globalCompositeOperation='source-over';
+    vctx.fillStyle='#050302';vctx.fillRect(0,0,W,H);
+    vctx.globalCompositeOperation='destination-out';
+    if(!lit){
+      punch(flame.x,flame.y,175,0.55);
+    }else{
+      var k=Math.min(1,(now-litAt)/1750);k=1-Math.pow(1-k,2.4);
+      punch(cx,wickY,90+k*Math.max(W,H)*1.75,1);
     }
+    vctx.globalCompositeOperation='source-over';
+
+    fctx.clearRect(0,0,W,H);
+    fctx.globalCompositeOperation='lighter';
+    var litK=lit?Math.min(1,(now-litAt)/900):0;
+    if(lit){
+      glow(cx,wickY-16,90+litK*260,0.16+0.06*litK,'rgba(255,168,86,%A%)','rgba(255,120,40,%A%)');
+    }else{
+      glow(flame.x,flame.y-14,150,0.14,'rgba(255,166,86,%A%)','rgba(255,120,40,%A%)');
+      glow(cx,wickY-6,60+40*Math.sin(now*0.002),0.03+0.14*prox,'rgba(255,170,90,%A%)','rgba(255,130,50,%A%)');
+    }
+    fctx.globalCompositeOperation='source-over';
+    drawCandle(lit?1:(0.16+0.62*prox),now);
+    fctx.globalCompositeOperation='lighter';
+    if(lit){
+      flameShape(cx,wickY-2,50,15.5,litK,now,1.7);
+      glow(cx,wickY-18,26,0.5*litK,'rgba(255,220,160,%A%)','rgba(255,150,60,%A%)');
+    }
+    if(!lit||litK<1){
+      var a=1-Math.min(1,(lit?litK:0));
+      glow(flame.x,flame.y-16,120,0.16*a,'rgba(255,172,92,%A%)','rgba(255,120,40,%A%)');
+      flameShape(flame.x,flame.y,34,11,a,now,0.4);
+    }
+    fctx.globalCompositeOperation='source-over';
     requestAnimationFrame(frame);
   }
 
   function point(e){
-    var r=stage.getBoundingClientRect();
+    var r=scene.getBoundingClientRect();
     return {x:e.clientX-r.left,y:e.clientY-r.top};
   }
-
   window.addEventListener('pointerdown',function(e){
-    if(e.target===hint) return;
-    var p=point(e);
-    hint.classList.add('hide');
-    flame.x=p.x;flame.y=p.y;flame.tx=p.x;flame.ty=p.y;
-    if(done) return;
-    dragging=true;last=p;
-    burnAt(p.x,p.y,brushR||Math.max(15,Math.min(24,W*0.055)));
+    var p=point(e);flame.tx=p.x;flame.ty=p.y;
   },{passive:true});
-
   window.addEventListener('pointermove',function(e){
-    var p=point(e);
-    flame.tx=p.x;flame.ty=p.y;
-    if(dragging&&!done){
-      if(last) burnLine(last.x,last.y,p.x,p.y);
-      else burnAt(p.x,p.y,brushR);
-      last=p;
-    }
+    var p=point(e);flame.tx=p.x;flame.ty=p.y;
   },{passive:true});
-
-  function stop(){dragging=false;last=null;}
-  window.addEventListener('pointerup',stop,{passive:true});
-  window.addEventListener('pointercancel',stop,{passive:true});
-  window.addEventListener('blur',stop);
-  window.addEventListener('touchmove',function(e){if(dragging)e.preventDefault();},{passive:false});
+  window.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
 
   var ow=window.innerWidth,oh=window.innerHeight;
   window.addEventListener('resize',function(){
     if(Math.abs(window.innerWidth-ow)>40||Math.abs(window.innerHeight-oh)>140){
-      ow=window.innerWidth;oh=window.innerHeight;layout(true);
+      ow=window.innerWidth;oh=window.innerHeight;layout();
     }
   });
-  window.addEventListener('orientationchange',function(){setTimeout(function(){layout(true);},300);});
+  window.addEventListener('orientationchange',function(){setTimeout(layout,300);});
 
   layout();
   requestAnimationFrame(frame);
