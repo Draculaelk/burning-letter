@@ -179,7 +179,7 @@ canvas{position:absolute;top:0;left:0;display:block}
     vctx.fillStyle='#050302';vctx.fillRect(0,0,W,H);
     vctx.globalCompositeOperation='destination-out';
     if(!lit){
-      punch(flame.x,flame.y,168,0.93);
+      punch(flame.x,flame.y,102,0.9);
     }else{
       var k=Math.min(1,(now-litAt)/1750);k=1-Math.pow(1-k,2.4);
       punch(cx,wickY,90+k*Math.max(W,H)*0.78,1);
@@ -193,7 +193,7 @@ canvas{position:absolute;top:0;left:0;display:block}
       glow(cx,wickY-16,90+litK*260,0.16+0.06*litK,'rgba(255,168,86,%A%)','rgba(255,120,40,%A%)');
       glow(cx,wickY-40,Math.max(W,H)*0.95,0.05+0.02*litK,'rgba(255,172,92,%A%)','rgba(255,130,50,%A%)');
     }else{
-      glow(flame.x,flame.y-14,150,0.14,'rgba(255,166,86,%A%)','rgba(255,120,40,%A%)');
+      glow(flame.x,flame.y-14,104,0.11,'rgba(255,166,86,%A%)','rgba(255,120,40,%A%)');
       glow(cx,wickY-6,60+40*Math.sin(now*0.002),0.03+0.14*prox,'rgba(255,170,90,%A%)','rgba(255,130,50,%A%)');
     }
     fctx.globalCompositeOperation='source-over';
@@ -205,7 +205,7 @@ canvas{position:absolute;top:0;left:0;display:block}
     }
     if(!lit||litK<1){
       var a=1-Math.min(1,(lit?litK:0));
-      glow(flame.x,flame.y-16,120,0.16*a,'rgba(255,172,92,%A%)','rgba(255,120,40,%A%)');
+      glow(flame.x,flame.y-16,92,0.12*a,'rgba(255,172,92,%A%)','rgba(255,120,40,%A%)');
       flameShape(flame.x,flame.y,34,11,a,now,0.4);
     }
     fctx.globalCompositeOperation='source-over';
